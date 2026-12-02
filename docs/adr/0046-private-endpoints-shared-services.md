@@ -5,6 +5,7 @@
 - **Deciders:** platform-team (@teegalaajay)
 - **Relates to:** ADR-0007 (hub `snet-pe`); ADR-0010 (platform Key Vault); ADR-0013 (apply identity condition); ADR-0014
   (plan on pull request); ADR-0015 (self-hosted apply runner); ADR-0036 (container registry); ADR-0042 (private DNS zones)
+- **Amended:** 2026-12-02: ADR-0047 decision 5 sets how and for how long the registry endpoint is built (decision 5 here).
 
 ## Context
 

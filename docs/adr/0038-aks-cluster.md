@@ -6,6 +6,7 @@
 - **Relates to:** ADR-0007 (network topology; the `snet-aks-nodes` reservation and the NSG baseline); ADR-0013 (the
   apply identity cannot assign these roles); ADR-0035 (image baseline); ADR-0036 (registry; role assignments are owned
   by consumers); runbook `platform-aks`
+- **Amended:** 2026-12-02: ADR-0047 decision 4 replaces the egress choice (decision 4) for the capstone build with `userDefinedRouting` through the hub firewall.
 
 ## Context
 
