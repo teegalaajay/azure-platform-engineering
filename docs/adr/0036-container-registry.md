@@ -5,6 +5,7 @@
 - **Deciders:** platform-team (@teegalaajay)
 - **Relates to:** ADR-0007 (network topology; private endpoints later); ADR-0013 (the apply identity cannot assign
   registry roles); ADR-0035 (image baseline); runbook `platform-registry`
+- **Amended:** 2026-12-02: for the capstone proof, ADR-0047 decision 5 raises the SKU to Premium for a private endpoint and then returns it to Basic.
 
 ## Context
 

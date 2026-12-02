@@ -25,23 +25,19 @@ applications on Azure. Its platform team must provide:
 
 ```mermaid
 flowchart LR
-  dev["Engineer workstation<br/>(WSL2, pinned toolchain)"] -->|pull request| gh["GitHub repo<br/>protected main"]
-  gh --> gha["GitHub Actions<br/>plan on PR / apply on merge"]
-  gha -->|OIDC federation| az
-  subgraph az["Azure subscription"]
-    state["rg-tfstate<br/>state storage (Entra ID auth)"]
-    subgraph found["Platform foundation (persistent)"]
-      vnet["VNet: snet-app / snet-data / snet-mgmt"]
-      kv["Key Vault (RBAC, purge protection)"]
-    end
-    runner["Self-hosted runner / ADO agent<br/>snet-mgmt: runner without managed identity (ADR-0015), agent with a user-assigned one (ADR-0024)"]
-    wl["Workloads (ephemeral)<br/>VMs, storage, AKS"]
+  dev["Workstation"] -->|pull request| gh["GitHub: protected main"]
+  gh -->|"plan on PR (Reader), apply after approval"| az
+  subgraph az["Azure subscription, mg-platform policy baseline"]
+    hub["Hub: firewall, DNS resolver, private endpoints, runner and agent"]
+    spokes["Dev and prod spokes: VMs, AKS"]
+    shared["Shared services: state, Key Vault, registry, workspace, backup and recovery vaults"]
   end
-  runner --> wl
-  runner --> kv
+  hub <-->|peering| spokes
+  hub --> shared
 ```
 
-This is the target design; section 7 shows what is built today.
+The detailed structure, the workload request path designed in ADR-0047 and the address plan are in
+[docs/architecture.md](docs/architecture.md). Section 7 shows what is built today.
 
 ## 3. Repository layout
 
@@ -130,6 +126,7 @@ This is the target design; section 7 shows what is built today.
 | [0044](docs/adr/0044-platform-observability.md) | Platform observability: one Log Analytics workspace in `platform/management` with a daily cap and 90-day retention, Key Vault diagnostic settings enforced by a `deployIfNotExists` assignment in `platform/governance`, one alert on the cap, Defender for Cloud read only |
 | [0045](docs/adr/0045-backup-and-disaster-recovery.md) | Backup and disaster recovery: a backup vault in `eastus2` with a daily and a 4-hourly policy, a Site Recovery vault in `centralus` with two isolated DR networks; observed recovery figures for one VM (RPO 47 s, test VM booted 3 min 11 s after the test failover started), and the hand actions that stay outside Terraform |
 | [0046](docs/adr/0046-private-endpoints-shared-services.md) | Private endpoints for shared services: a hub subnet `snet-pe` (10.20.4.32/27), one endpoint for the platform Key Vault and one for the state account blob service, with DNS records written by zone groups; the registry stays public until it moves to Premium, and public access on the state account stays Enabled as a recorded exception because the CI runners and the workstation have no private path |
+| [0047](docs/adr/0047-capstone-architecture.md) | Capstone architecture: one workload path in dev (image pull through a private registry endpoint, workload identity, a secret read over the Key Vault endpoint, logs to the workspace), AKS egress through the hub firewall with a route table of its own, Premium registry for the proof only and then back to Basic, no ingress in the first build; prod and recovery on paper; nothing built |
 
 ## 7. Status
 
@@ -164,3 +161,4 @@ This is the target design; section 7 shows what is built today.
 | Backup: `platform/backup` | ✅ applied 2026-11-17 from the branch; persistent, in `APPLY_ROOTS` (the first CI apply has not run); vault `rsv-plat-shared-at01` (geo-redundant, Cross Region Restore, immutability `Unlocked`) with a `CanNotDelete` lock and two policies, daily and every 4 hours; a VM was protected, backed up and restored on 2026-11-18 and protection was then removed; the stopped item stays soft-deleted until about 2026-12-02 (ADR-0045) |
 | Disaster recovery: `platform/dr`, `platform/dr-replication` | ✅ `platform/dr` applied 2026-11-18; persistent, applied by hand, in `SKIP_ROOTS`; Site Recovery vault `rsv-plat-dr-at01` in `centralus` and two DR networks with no peering; `platform/dr-replication` is ephemeral and was destroyed the same day; enabling took 55 min 22 s, RPO 47 s, test VM booted 3 min 11 s after the test failover started; a real failover, failback and a recovery plan are not built (ADR-0045) |
 | Private endpoints: `platform/private-endpoints` | ✅ applied 2026-11-25 from the branch; persistent, in `APPLY_ROOTS` (the first CI apply has not run); endpoints for the platform Key Vault and the state account blob service in the hub `snet-pe`; a dev VM resolved both names to the endpoint addresses and reached them, the workstation still resolves the public addresses; public access stays Enabled on both targets; no registry endpoint (needs Premium); Azure Policy is covered by the governance rows above (ADR-0046, ADR-0042, ADR-0040, ADR-0041, ADR-0044) |
+| Capstone architecture | 📝 design only, ADR-0047 (2026-12-02); `docs/architecture.md` has the diagrams; no resource changed |
